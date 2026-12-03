@@ -1,6 +1,6 @@
 // Board state: grid, gravity, word detection (horizontal + vertical, wild-aware),
 // clearing, chain combos and scoring.
-import { COLS, ROWS } from './config.js';
+import { COLS, ROWS, LONG_WORD_MIN, LONG_WORD_MULT } from './config.js';
 import { isWord, matchWord } from './words.js';
 
 export function createBoard() {
@@ -128,7 +128,12 @@ export function findWords(grid) {
 export function scoreWord(wordObj, combo) {
   const mult = combo || 1;
   const goldMult = wordObj.gold ? 2 : 1;
-  return wordObj.base * wordObj.word.length * mult * goldMult;
+  const longMult = wordObj.word.length >= LONG_WORD_MIN ? LONG_WORD_MULT : 1;
+  return Math.floor(wordObj.base * wordObj.word.length * mult * goldMult * longMult);
+}
+
+export function isLongWord(wordObj) {
+  return wordObj.word.length >= LONG_WORD_MIN;
 }
 
 export function clearCells(grid, cells) {
@@ -160,7 +165,7 @@ export function resolveBoard(grid) {
     for (const w of found) {
       const score = scoreWord(w, combo);
       totalScore += score;
-      words.push({ word: w.word, score, combo, gold: w.gold });
+      words.push({ word: w.word, score, combo, gold: w.gold, long: isLongWord(w) });
       allCells.push(...w.cells);
     }
     clearCells(grid, allCells);

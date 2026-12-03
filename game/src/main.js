@@ -9,7 +9,7 @@ import { createSound } from './audio.js';
 import { nextTile } from './pieces.js';
 import {
   createBoard, dropRow, placeTile, findWords, clearCells,
-  applyGravity, explodeRow, scoreWord,
+  applyGravity, explodeRow, scoreWord, isLongWord,
 } from './board.js';
 import { draw, getButtons } from './render.js';
 import { attachInput } from './input.js';
@@ -170,6 +170,9 @@ function startGame() {
         state.bestWord = { word: w.word, score };
       }
       addPopup(w.word + ' +' + score, w.cells[0], w.gold ? '#ffcf3f' : '#ffffff');
+      if (isLongWord(w)) {
+        addPopup('LONG WORD!', { r: Math.max(0, w.cells[0].r - 1), c: w.cells[0].c }, '#ffbe0b');
+      }
       allCells.push(...w.cells);
     }
     sound.clear(comboStep);

@@ -26,6 +26,15 @@ export const WILD_CHANCE = 0.035;
 export const BOMB_CHANCE = 0.028;
 export const GOLD_CHANCE = 0.07;
 
+// Vowel guarantee: after this many consecutive non-vowel tiles, the next
+// generated tile is forced to a vowel so the well never starves of vowels.
+export const VOWEL_DROUGHT_LIMIT = 6;
+export const VOWELS = ['A', 'E', 'I', 'O', 'U'];
+
+// Long-word bonus: words of at least this length score ×1.5.
+export const LONG_WORD_MIN = 6;
+export const LONG_WORD_MULT = 1.5;
+
 // Scrabble-style letter values shown in each tile's corner.
 export const LETTER_VALUE = {
   A: 1, B: 3, C: 3, D: 2, E: 1, F: 4, G: 2, H: 4, I: 1, J: 8, K: 5, L: 1,

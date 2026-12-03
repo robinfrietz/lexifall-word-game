@@ -23,6 +23,24 @@ function tileColor(tile) {
   return LETTER_COLORS[tile.letter] || '#888';
 }
 
+// Lighten (amt > 0) or darken (amt < 0) a #rrggbb colour by amt in [-1, 1].
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = (n >> 16) & 255;
+  let g = (n >> 8) & 255;
+  let b = n & 255;
+  if (amt >= 0) {
+    r = Math.round(r + (255 - r) * amt);
+    g = Math.round(g + (255 - g) * amt);
+    b = Math.round(b + (255 - b) * amt);
+  } else {
+    r = Math.round(r * (1 + amt));
+    g = Math.round(g * (1 + amt));
+    b = Math.round(b * (1 + amt));
+  }
+  return `rgb(${r},${g},${b})`;
+}
+
 function drawTile(ctx, x, y, size, tile, opts) {
   const o = opts || {};
   const scale = o.scale || 1;
@@ -31,9 +49,34 @@ function drawTile(ctx, x, y, size, tile, opts) {
   const dy = y + (size - s) / 2;
   ctx.save();
   if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
-  roundRect(ctx, dx + 2, dy + 2, s - 4, s - 4, 9);
-  ctx.fillStyle = tileColor(tile);
+  const base = tileColor(tile);
+  const tx = dx + 2;
+  const ty = dy + 2;
+  const ts = s - 4;
+  // soft drop shadow so tiles lift off the well
+  roundRect(ctx, tx, ty + 3, ts, ts, 9);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.fill();
+  // premium bevel: vertical gradient (light top → base → dark bottom)
+  const grad = ctx.createLinearGradient(0, ty, 0, ty + ts);
+  grad.addColorStop(0, shade(base, 0.32));
+  grad.addColorStop(0.45, base);
+  grad.addColorStop(1, shade(base, -0.22));
+  roundRect(ctx, tx, ty, ts, ts, 9);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  // glossy top highlight
+  ctx.save();
+  roundRect(ctx, tx + 3, ty + 3, ts - 6, ts * 0.42, 7);
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.fill();
+  ctx.restore();
+  // inner rim light (top/left) + outline for a raised, tactile look
+  roundRect(ctx, tx + 1, ty + 1, ts - 2, ts - 2, 8);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.stroke();
+  roundRect(ctx, tx, ty, ts, ts, 9);
   ctx.lineWidth = o.highlight ? 4 : 2;
   ctx.strokeStyle = o.highlight ? '#ffffff' : 'rgba(0,0,0,0.35)';
   ctx.stroke();
@@ -224,6 +267,7 @@ function drawTitle(ctx, state, t) {
     '✹ BOMB — landing it blasts its whole row',
     'GOLD tile — any word using it scores ×2',
     'CHAIN — words formed by falling tiles score ×2, ×3…',
+    'LONG WORD — words of 6+ letters score +50% bonus!',
     '',
     'Level up every 10 words — letters fall faster!',
     'Game over when the well fills to the top.',
@@ -253,7 +297,8 @@ function drawTitle(ctx, state, t) {
 }
 
 function drawOverlay(ctx, state) {
-  ctx.fillStyle = 'rgba(5,8,20,0.78)';
+  // Deep dim so the HUD / well behind never competes with overlay text.
+  ctx.fillStyle = 'rgba(3,5,14,0.86)';
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -264,34 +309,47 @@ function drawOverlay(ctx, state) {
     for (const b of getButtons(state)) drawButton(ctx, b);
     return;
   }
-  // game over
+  // game over — solid card that fully covers the HUD behind it
+  const px = CANVAS_W / 2 - 268;
+  const py = 96;
+  const pw = 536;
+  const ph = 540;
+  roundRect(ctx, px, py + 6, pw, ph, 20);
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.fill();
+  roundRect(ctx, px, py, pw, ph, 20);
+  ctx.fillStyle = 'rgba(13,17,38,0.97)';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#3a4270';
+  ctx.stroke();
   ctx.fillStyle = '#ff5d8f';
   ctx.font = '900 46px system-ui, sans-serif';
-  ctx.fillText('GAME OVER', CANVAS_W / 2, 150);
+  ctx.fillText('GAME OVER', CANVAS_W / 2, py + 54);
   ctx.fillStyle = '#ffffff';
   ctx.font = '800 22px system-ui, sans-serif';
-  ctx.fillText('FINAL SCORE  ' + (state.score || 0), CANVAS_W / 2, 205);
+  ctx.fillText('FINAL SCORE  ' + (state.score || 0), CANVAS_W / 2, py + 106);
   ctx.font = '700 17px system-ui, sans-serif';
   ctx.fillStyle = '#ffd23f';
-  ctx.fillText('BEST  ' + (state.best || 0) + '   ·   LEVEL ' + (state.level || 1) + '   ·   WORDS ' + (state.wordsFound || 0), CANVAS_W / 2, 240);
+  ctx.fillText('BEST  ' + (state.best || 0) + '   ·   LEVEL ' + (state.level || 1) + '   ·   WORDS ' + (state.wordsFound || 0), CANVAS_W / 2, py + 140);
   if (state.bestWord) {
     ctx.fillStyle = '#06d6a0';
-    ctx.fillText('BEST WORD: ' + state.bestWord.word + '  (+' + state.bestWord.score + ')', CANVAS_W / 2, 272);
+    ctx.fillText('BEST WORD: ' + state.bestWord.word + '  (+' + state.bestWord.score + ')', CANVAS_W / 2, py + 172);
   }
   ctx.fillStyle = '#9aa3c7';
   ctx.font = '800 15px system-ui, sans-serif';
-  ctx.fillText('WORDS YOU FOUND', CANVAS_W / 2, 312);
+  ctx.fillText('WORDS YOU FOUND', CANVAS_W / 2, py + 212);
   ctx.fillStyle = '#eef1ff';
   ctx.font = '700 16px system-ui, sans-serif';
   const words = (state.foundWords || []).slice(-14);
   words.forEach((w, i) => {
     const col = i % 2;
     const row = Math.floor(i / 2);
-    ctx.fillText(w, CANVAS_W / 2 + (col === 0 ? -110 : 110), 340 + row * 24);
+    ctx.fillText(w, CANVAS_W / 2 + (col === 0 ? -110 : 110), py + 240 + row * 24);
   });
   if (!words.length) {
     ctx.fillStyle = '#9aa3c7';
-    ctx.fillText('No words this time — try again!', CANVAS_W / 2, 340);
+    ctx.fillText('No words this time — try again!', CANVAS_W / 2, py + 240);
   }
   for (const b of getButtons(state)) drawButton(ctx, b);
 }
