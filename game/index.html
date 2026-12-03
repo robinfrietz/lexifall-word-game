@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LEXIFALL — falling-letter word game</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: #0b0e1a;
+    color: #eef1ff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 8px 20px;
+  }
+  h1 { font-size: 20px; letter-spacing: 4px; margin: 4px 0 8px; }
+  h1 .fall { color: #ffd23f; }
+  #stage { width: min(96vw, 560px); }
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 12px;
+    background: #10142a;
+    box-shadow: 0 8px 32px rgba(0,0,0,.55);
+    touch-action: manipulation;
+  }
+  #touch {
+    display: flex; gap: 8px; justify-content: center; margin-top: 10px;
+  }
+  #touch button {
+    flex: 1; max-width: 110px; min-height: 52px;
+    font-size: 24px; color: #eef1ff;
+    background: #1c2244; border: 2px solid #3a4270; border-radius: 12px;
+    cursor: pointer; user-select: none; -webkit-user-select: none;
+  }
+  #touch button:active { background: #2c3468; }
+  .hint { margin-top: 10px; font-size: 13px; color: #9aa3c7; text-align: center; }
+  #muteBtn {
+    margin-top: 8px; padding: 6px 14px; font-size: 13px;
+    color: #eef1ff; background: #1c2244; border: 1px solid #3a4270; border-radius: 8px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <h1>LEXI<span class="fall">FALL</span></h1>
+  <div id="stage">
+    <canvas id="game" width="640" height="800"></canvas>
+    <div id="touch">
+      <button id="btnLeft" type="button" aria-label="Move left">&#9664;</button>
+      <button id="btnDown" type="button" aria-label="Soft drop">&#9660;</button>
+      <button id="btnRight" type="button" aria-label="Move right">&#9654;</button>
+      <button id="btnDrop" type="button" aria-label="Hard drop">&#10515;</button>
+    </div>
+  </div>
+  <p class="hint">Arrows move &middot; Down soft drop &middot; Space hard drop &middot; P pause &middot; Enter start</p>
+  <button id="muteBtn" type="button">Sound: on</button>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
